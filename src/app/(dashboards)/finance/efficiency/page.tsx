@@ -5,6 +5,7 @@ import { TallyConnectionGuide } from "@/components/tally-connection-guide";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, HelpCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExcelAnalyzer } from "@/components/excel-analyzer";
 
 export default function TallyForcePage() {
   return (
@@ -18,6 +19,8 @@ export default function TallyForcePage() {
           Your intelligent command center for analyzing, editing, and understanding your Tally data.
         </p>
       </div>
+
+      <ExcelAnalyzer />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
         <div className="lg:col-span-3">
