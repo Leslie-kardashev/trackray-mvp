@@ -18,7 +18,7 @@ export function HeaderInfo() {
   let role: string | null = null;
 
   if (pathname.startsWith('/warehouse')) {
-    if (pathname === '/warehouse/orders' || pathname === '/warehouse/inventory') {
+    if (pathname.includes('/agent-view')) {
       role = "Agent";
     } else {
       role = "Warehouse Supervisor";
