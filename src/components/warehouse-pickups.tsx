@@ -15,8 +15,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
-  TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "./ui/skeleton";
@@ -88,13 +86,6 @@ export function WarehousePickups() {
       <CardContent className="p-0">
         <ScrollArea className="h-[300px]">
             <Table>
-                <TableHeader className="sticky top-0 bg-card">
-                    <TableRow>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Order ID</TableHead>
-                        <TableHead>Driver</TableHead>
-                    </TableRow>
-                </TableHeader>
                 <TableBody>
                     {isLoading ? (
                     Array.from({ length: 3 }).map((_, i) => (
@@ -108,19 +99,19 @@ export function WarehousePickups() {
                     pickupOrders.map((order, index) => {
                         return (
                             <TableRow key={order.id}>
-                                <TableCell className="font-bold text-center">
-                                    <div className="flex items-center justify-center gap-2">
+                                <TableCell className="font-bold text-center w-16">
+                                    <div className="flex flex-col items-center justify-center gap-1">
                                         <span>{index + 1}</span>
                                         {getPriorityBadge(order.scheduledPickupTime)}
                                     </div>
                                 </TableCell>
-                                <TableCell className="font-mono text-xs">{order.id}</TableCell>
-                                <TableCell className="text-xs">
-                                     <div className="font-medium flex items-center gap-2">
+                                <TableCell>
+                                    <p className="font-mono text-xs">{order.id}</p>
+                                     <div className="font-medium flex items-center gap-2 text-sm">
                                         <Truck className="w-4 h-4 text-muted-foreground" />
                                         {order.driverName}
                                     </div>
-                                    <div className="text-muted-foreground font-mono ml-6">{order.driverVehicleId}</div>
+                                    <p className="text-muted-foreground font-mono text-xs ml-6">{order.driverVehicleId}</p>
                                 </TableCell>
                             </TableRow>
                         );
