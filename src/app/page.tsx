@@ -18,7 +18,7 @@ export default function Home() {
             <div className="text-left mb-8">
                <div className="flex items-center gap-4 mb-4 text-foreground">
                 <AppLogo />
-                <span className="font-headline text-4xl font-bold tracking-tighter">TrackRay</span>
+                <span className="font-headline text-4xl font-bold tracking-tighter">Thonket Sales</span>
               </div>
               <h1 className="font-headline text-3xl font-bold tracking-tighter">
                 Sales Agent Portal
