@@ -2,7 +2,7 @@
 
 'use server';
 
-import { type InventoryItem, type Order, type Customer, type Driver, type SOSMessage, type Complaint, type OrderItem } from './types';
+import { type InventoryItem, type Order, type Customer, type Driver, type SOSMessage, type Complaint, type OrderItem, type WarehouseAgent, type PermissionRequest } from './types';
 
 // In-memory data stores to simulate a database
 let inventory: InventoryItem[] = [];
@@ -11,6 +11,8 @@ let customers: Customer[] = [];
 let drivers: Driver[] = [];
 let sosMessages: SOSMessage[] = [];
 let complaints: Complaint[] = [];
+let warehouseAgents: WarehouseAgent[] = [];
+let permissionRequests: PermissionRequest[] = [];
 
 
 // Initialize with some mock data if the lists are empty
@@ -172,6 +174,20 @@ if (complaints.length === 0) {
         }
     ];
 }
+
+if (warehouseAgents.length === 0) {
+    warehouseAgents = [
+        { id: 'AGENT-01', name: 'Kwame Annan', ordersPackedToday: 42, pickingAccuracy: 99.2, avgPackTime: '3.5 mins' },
+        { id: 'AGENT-02', name: 'Adjoa Owusu', ordersPackedToday: 35, pickingAccuracy: 98.1, avgPackTime: '4.2 mins' },
+    ];
+}
+
+if (permissionRequests.length === 0) {
+    permissionRequests = [
+        { id: 'PERM-001', agentId: 'AGENT-02', agentName: 'Adjoa Owusu', action: 'Add New Item', timestamp: new Date().toISOString() }
+    ];
+}
+
 
 
 // Functions to interact with the data
@@ -416,4 +432,13 @@ export async function addComplaint(complaintData: Omit<Complaint, 'id' | 'timest
     };
     complaints = [newComplaint, ...complaints];
     return Promise.resolve(newComplaint);
+}
+
+// == WAREHOUSE AGENTS ==
+export async function getWarehouseAgents(): Promise<WarehouseAgent[]> {
+    return Promise.resolve(warehouseAgents);
+}
+
+export async function getPermissionRequests(): Promise<PermissionRequest[]> {
+    return Promise.resolve(permissionRequests);
 }

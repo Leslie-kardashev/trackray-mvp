@@ -88,3 +88,19 @@ export type Complaint = {
   status: 'Open' | 'In Progress' | 'Resolved';
   timestamp: string;
 };
+
+export type WarehouseAgent = {
+    id: string;
+    name: string;
+    ordersPackedToday: number;
+    pickingAccuracy: number;
+    avgPackTime: string;
+};
+
+export type PermissionRequest = {
+    id: string;
+    agentId: string;
+    agentName: string;
+    action: 'Add New Item' | 'Log Inbound Stock';
+    timestamp: string;
+};

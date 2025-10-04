@@ -3,6 +3,7 @@
 
 import { WarehouseInventory } from "@/components/warehouse-inventory";
 import { WarehousePickups } from "@/components/warehouse-pickups";
+import { WarehouseAgentMonitor } from "@/components/warehouse-agent-monitor";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, Package, PackageCheck, AlertTriangle, TrendingUp } from "lucide-react";
@@ -103,15 +104,19 @@ export default function WarehouseDashboard() {
         </div>
         <div className="lg:col-span-1">
              <Tabs defaultValue="pickups">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="pickups">Awaiting Pickup</TabsTrigger>
                     <TabsTrigger value="inventory">Inventory Levels</TabsTrigger>
+                    <TabsTrigger value="agents">Agent Management</TabsTrigger>
                 </TabsList>
                 <TabsContent value="pickups" className="mt-4">
                     <WarehousePickups />
                 </TabsContent>
                 <TabsContent value="inventory" className="mt-4">
                     <WarehouseInventory />
+                </TabsContent>
+                 <TabsContent value="agents" className="mt-4">
+                    <WarehouseAgentMonitor />
                 </TabsContent>
             </Tabs>
         </div>
