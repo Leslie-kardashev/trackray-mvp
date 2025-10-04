@@ -34,7 +34,7 @@ export default function DashboardLayout({
               <AppLogo />
               <div className="flex items-center gap-2">
                 <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
-                <Badge variant="secondary">Sales Terminal</Badge>
+                <Badge variant="secondary">Supervisor Sales</Badge>
               </div>
             </Link>
             <DashboardNav />
@@ -60,7 +60,7 @@ export default function DashboardLayout({
                 <AppLogo />
                 <div className="flex items-center gap-2">
                     <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
-                    <Badge variant="secondary">Sales Terminal</Badge>
+                    <Badge variant="secondary">Supervisor Sales</Badge>
                 </div>
               </Link>
               <DashboardNav />
