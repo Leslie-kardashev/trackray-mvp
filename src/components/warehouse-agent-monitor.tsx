@@ -65,7 +65,7 @@ function CreateAgentDialog({ onAgentCreated }: { onAgentCreated: () => void }) {
     const { toast } = useToast();
     const form = useForm<AgentFormValues>({
         resolver: zodResolver(agentSchema),
-        defaultValues: { name: "", email: "", phone: "", branch: "Accra Central Warehouse" },
+        defaultValues: { name: "", email: "", phone: "", branch: "Accra Central Warehouse", agentId: "", passcode: "" },
     });
 
     const generateAgentId = () => {

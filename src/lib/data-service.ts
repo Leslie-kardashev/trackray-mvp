@@ -212,8 +212,8 @@ export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'status'
   const newItem: InventoryItem = {
     ...item,
     id: newId,
-    quantity: 0,
-    status: item.quantity <= item.minThreshold ? 'Low Stock' : 'In Stock',
+    quantity: 0, // New items start with 0 quantity until an inbound transfer
+    status: 'In Stock',
     lastUpdated: today,
   };
   inventory = [...inventory, newItem];
@@ -442,7 +442,7 @@ export async function getWarehouseAgents(): Promise<WarehouseAgent[]> {
 export async function createWarehouseAgent(agentData: Omit<WarehouseAgent, 'id' | 'ordersPackedToday' | 'pickingAccuracy' | 'avgPackTime'>): Promise<WarehouseAgent> {
     const newAgent: WarehouseAgent = {
         ...agentData,
-        id: `AGENT-${warehouseAgents.length + 3}`,
+        id: `AGENT-${warehouseAgents.length + 10}`,
         ordersPackedToday: 0,
         pickingAccuracy: 100,
         avgPackTime: 'N/A',
