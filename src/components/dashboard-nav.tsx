@@ -4,15 +4,14 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Package, Boxes, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Package, Boxes, BarChart3,ClipboardList } from "lucide-react";
 
 export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
   // The supervisor has a multi-page dashboard, while the agent only has one page.
-  // We can determine the role by the complexity of the path.
-  const isAgentView = pathname === "/warehouse/agent-view"; 
+  const isAgentView = pathname.startsWith("/warehouse/agent-view"); 
 
   const supervisorNavItems = [
     { href: "/warehouse", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -23,7 +22,7 @@ export function DashboardNav() {
 
   // The agent's single page will be at a distinct URL.
   const agentNavItems = [
-    { href: "/warehouse/agent-view", label: "My Tasks", icon: Boxes },
+    { href: "/warehouse/agent-view", label: "My Tasks", icon: ClipboardList, exact: true },
   ];
 
   const navItems = isAgentView ? agentNavItems : supervisorNavItems;
