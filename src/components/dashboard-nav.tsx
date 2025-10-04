@@ -10,8 +10,9 @@ export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
-  // Agent role is determined by a more specific path, supervisor has broader access.
-  const isAgentView = pathname === "/warehouse/inventory"; 
+  // The supervisor has a multi-page dashboard, while the agent only has one page.
+  // We can determine the role by the complexity of the path.
+  const isAgentView = pathname === "/warehouse/agent-view"; 
 
   const supervisorNavItems = [
     { href: "/warehouse", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -20,8 +21,9 @@ export function DashboardNav() {
     { href: "/warehouse/reports", label: "Reports", icon: BarChart3 },
   ];
 
+  // The agent's single page will be at a distinct URL.
   const agentNavItems = [
-    { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
+    { href: "/warehouse/agent-view", label: "My Tasks", icon: Boxes },
   ];
 
   const navItems = isAgentView ? agentNavItems : supervisorNavItems;

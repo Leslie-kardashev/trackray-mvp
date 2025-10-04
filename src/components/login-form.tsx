@@ -30,8 +30,8 @@ export function LoginForm() {
     });
     
     // For this demo, we'll redirect based on the selected role.
-    // The supervisor gets the main /warehouse dashboard, the agent gets the /warehouse/orders view.
-    const path = role === 'supervisor' ? '/warehouse' : '/warehouse/orders';
+    // The supervisor gets the main /warehouse dashboard, the agent gets the /warehouse/agent-view view.
+    const path = role === 'supervisor' ? '/warehouse' : '/warehouse/agent-view';
     router.push(path);
   };
 
@@ -75,4 +75,3 @@ export function LoginForm() {
     </form>
   );
 }
-

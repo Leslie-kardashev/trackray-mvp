@@ -205,7 +205,7 @@ export function WarehouseInventory() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
-  const isAgentView = pathname.startsWith('/warehouse/inventory');
+  const isAgentView = pathname.startsWith('/warehouse/agent-view');
   const isSupervisorView = !isAgentView;
 
   const fetchInventory = async (isInitial = false) => {
