@@ -19,7 +19,7 @@ export function HeaderInfo() {
 
   if (pathname.startsWith('/warehouse')) {
     if (pathname === '/warehouse/orders' || pathname === '/warehouse/inventory') {
-      role = "Warehouse Agent";
+      role = "Agent";
     } else {
       role = "Warehouse Supervisor";
     }
