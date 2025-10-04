@@ -21,7 +21,6 @@ export function DashboardNav() {
   ];
 
   const agentNavItems = [
-    { href: "/warehouse/orders", label: "Orders", icon: Package },
     { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
   ];
 
