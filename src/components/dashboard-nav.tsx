@@ -10,8 +10,7 @@ export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
-  // The supervisor has a multi-page dashboard, while the agent only has one page.
-  const isAgentView = pathname.startsWith("/warehouse/agent-view"); 
+  const isAgentView = pathname.startsWith("/warehouse/agent-view") || pathname.startsWith("/warehouse/inventory-agent");
 
   const supervisorNavItems = [
     { href: "/warehouse", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -20,10 +19,9 @@ export function DashboardNav() {
     { href: "/warehouse/reports", label: "Reports", icon: BarChart3 },
   ];
 
-  // The agent's single page will be at a distinct URL.
   const agentNavItems = [
     { href: "/warehouse/agent-view", label: "Task Board", icon: ClipboardList, exact: true },
-    { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
+    { href: "/warehouse/inventory-agent", label: "Inventory", icon: Boxes },
   ];
 
   const navItems = isAgentView ? agentNavItems : supervisorNavItems;
