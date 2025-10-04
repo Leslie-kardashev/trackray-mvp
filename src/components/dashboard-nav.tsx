@@ -16,9 +16,7 @@ export function DashboardNav() {
   };
 
   const salesNav = [
-    { href: "/sales", label: "Overview", icon: BarChart3, exact: true },
-    { href: "/sales/customers", label: "Customers", icon: Users },
-    { href: "/sales/orders", label: "Orders", icon: ShoppingCart },
+    { href: "/sales", label: "Dashboard", icon: BarChart3, exact: true },
     { href: "/support", label: "Support", icon: Headset },
   ];
   
