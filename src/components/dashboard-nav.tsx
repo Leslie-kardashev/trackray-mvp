@@ -10,8 +10,8 @@ export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
-  // Agent is assumed to be on the /orders path directly.
-  const isAgentView = pathname === "/warehouse/orders" || pathname === "/warehouse/inventory";
+  // Agent role is determined by a more specific path, supervisor has broader access.
+  const isAgentView = pathname === "/warehouse/inventory"; 
 
   const supervisorNavItems = [
     { href: "/warehouse", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -24,17 +24,11 @@ export function DashboardNav() {
     { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
   ];
 
-  // Determine which set of navigation items to display
-  const navItems = supervisorNavItems.some(item => item.href === pathname && item.exact) || pathname === '/warehouse/reports'
-    ? supervisorNavItems
-    : agentNavItems;
-
-  const currentNavItems = (pathname.startsWith('/warehouse/reports') || pathname === '/warehouse') ? supervisorNavItems : agentNavItems;
-
+  const navItems = isAgentView ? agentNavItems : supervisorNavItems;
 
   return (
     <>
-      {currentNavItems.map((item, index) => (
+      {navItems.map((item, index) => (
         <Link
           key={index}
           href={item.href}
