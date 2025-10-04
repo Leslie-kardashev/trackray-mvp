@@ -3,8 +3,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getOrders, updateOrderStatus } from "@/lib/data-service";
-import { type Order } from "@/lib/types";
+import { getOrders, updateOrderStatus, getDrivers, assignDriver } from "@/lib/data-service";
+import { type Order, type Driver } from "@/lib/types";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import {
   Card,
   CardContent,
@@ -22,7 +25,7 @@ import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "./ui/scroll-area";
-import { Check, ListOrdered, Truck, Hourglass, ShieldCheck, AlertCircle, MoreHorizontal } from "lucide-react";
+import { Check, ListOrdered, Truck, Hourglass, ShieldCheck, AlertCircle, MoreHorizontal, UserPlus, Star } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -41,12 +44,97 @@ import {
     AlertDialogTrigger,
   } from "@/components/ui/alert-dialog";
 import { PicklistDialog } from "./picklist-dialog";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogClose,
+    DialogFooter,
+  } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "./ui/badge";
 
 const formatCurrency = (amount: number) => {
     return `GHS ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-function OrderTable({ orders, isLoading, onStatusChange, onReportDelay, onGeneratePicklist, currentTab }: { orders: Order[], isLoading: boolean, onStatusChange: (orderId: string, newStatus: Order['status']) => void, onReportDelay: (orderId: string, driverName: string) => void, onGeneratePicklist: (order: Order) => void, currentTab: string }) {
+const assignDriverSchema = z.object({
+    driverId: z.string({ required_error: "Please select a driver." }),
+});
+
+function AssignDriverDialog({ order, drivers, onAssign, onOpenChange }: { order: Order; drivers: Driver[]; onAssign: () => void; onOpenChange: (open: boolean) => void; }) {
+    const { toast } = useToast();
+    const { control, handleSubmit, formState: { isSubmitting } } = useForm({
+        resolver: zodResolver(assignDriverSchema)
+    });
+
+    const onSubmit = async (data: { driverId: string }) => {
+        try {
+            await assignDriver(order.id, data.driverId);
+            toast({ title: "Driver Assigned", description: `Driver has been assigned to order ${order.id}.` });
+            onAssign();
+            onOpenChange(false);
+        } catch (error) {
+            toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign driver to the order." });
+        }
+    };
+    
+    const availableDrivers = drivers.filter(d => d.status === 'Available').sort((a, b) => b.competencyScore - a.competencyScore);
+
+    return (
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Assign Driver to Order {order.id}</DialogTitle>
+          <DialogDescription>Select an available driver from the list below. Drivers are sorted by competency score.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(onSubmit)}>
+            {availableDrivers.length > 0 ? (
+                <div className="py-4">
+                     <Controller
+                        name="driverId"
+                        control={control}
+                        render={({ field }) => (
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an available driver" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableDrivers.map(driver => (
+                                        <SelectItem key={driver.id} value={driver.id}>
+                                            <div className="flex justify-between items-center w-full">
+                                                <span>{driver.name} ({driver.vehicleType})</span>
+                                                <div className="flex items-center gap-1 text-muted-foreground text-xs">
+                                                    <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+                                                    <span>{driver.competencyScore.toFixed(1)}%</span>
+                                                </div>
+                                            </div>
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                </div>
+            ) : (
+                <p className="py-4 text-muted-foreground">No drivers are currently available.</p>
+            )}
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button type="button" variant="ghost">Cancel</Button>
+                </DialogClose>
+                <Button type="submit" disabled={isSubmitting || availableDrivers.length === 0}>
+                    {isSubmitting ? "Assigning..." : "Assign Driver"}
+                </Button>
+            </DialogFooter>
+        </form>
+      </DialogContent>
+    )
+}
+
+
+function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay, onGeneratePicklist, onAssignDriver, currentTab }: { orders: Order[], drivers: Driver[], isLoading: boolean, onStatusChange: (orderId: string, newStatus: Order['status']) => void, onReportDelay: (orderId: string, driverName: string) => void, onGeneratePicklist: (order: Order) => void, onAssignDriver: (order: Order) => void, currentTab: string }) {
     if (isLoading) {
         return (
              <Table>
@@ -125,9 +213,22 @@ function OrderTable({ orders, isLoading, onStatusChange, onReportDelay, onGenera
                                 </Button>
                             )}
                             {order.status === 'Confirmed' && (
-                                <Button size="sm" variant="outline" onClick={() => onGeneratePicklist(order)}>
-                                    <ListOrdered className="mr-2" /> Generate Picklist
-                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                            <span className="sr-only">Open menu</span>
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                         <DropdownMenuItem onClick={() => onGeneratePicklist(order)}>
+                                            <ListOrdered className="mr-2" /> Generate Picklist
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => onAssignDriver(order)}>
+                                            <UserPlus className="mr-2" /> Assign Driver
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             )}
                              {order.status === 'Ready for Dispatch' && (
                                  <AlertDialog>
@@ -175,20 +276,26 @@ function OrderTable({ orders, isLoading, onStatusChange, onReportDelay, onGenera
 
 export function WarehouseOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("pending");
   const [picklistOrder, setPicklistOrder] = useState<Order | null>(null);
+  const [assignDriverOrder, setAssignDriverOrder] = useState<Order | null>(null);
 
 
   const fetchOrders = async (isInitialLoad = false) => {
     if (isInitialLoad) setIsLoading(true);
     try {
-      const allOrders = await getOrders();
+      const [allOrders, allDrivers] = await Promise.all([
+          getOrders(),
+          getDrivers(),
+      ]);
       setOrders(allOrders.sort((a,b) => a.priorityScore - b.priorityScore));
+      setDrivers(allDrivers);
     } catch (error) {
-      console.error("Failed to fetch orders:", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not fetch orders." });
+      console.error("Failed to fetch data:", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not fetch data." });
     } finally {
       if (isInitialLoad) setIsLoading(false);
     }
@@ -223,6 +330,10 @@ export function WarehouseOrders() {
     setPicklistOrder(order);
   }
 
+  const handleAssignDriver = (order: Order) => {
+    setAssignDriverOrder(order);
+  };
+
   const pendingOrders = orders.filter(o => o.status === 'Pending');
   const confirmedOrders = orders.filter(o => o.status === 'Confirmed');
   const readyForDispatchOrders = orders.filter(o => o.status === 'Ready for Dispatch');
@@ -255,13 +366,13 @@ export function WarehouseOrders() {
                     </div>
                     <ScrollArea className="h-[calc(100vh-280px)]">
                         <TabsContent value="pending" className="m-0">
-                            <OrderTable orders={pendingOrders} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} currentTab="pending" />
+                            <OrderTable orders={pendingOrders} drivers={drivers} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} onAssignDriver={handleAssignDriver} currentTab="pending" />
                         </TabsContent>
                         <TabsContent value="confirmed" className="m-0">
-                             <OrderTable orders={confirmedOrders} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} currentTab="confirmed" />
+                             <OrderTable orders={confirmedOrders} drivers={drivers} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} onAssignDriver={handleAssignDriver} currentTab="confirmed" />
                         </TabsContent>
                         <TabsContent value="ready" className="m-0">
-                            <OrderTable orders={readyForDispatchOrders} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} currentTab="ready" />
+                            <OrderTable orders={readyForDispatchOrders} drivers={drivers} isLoading={isLoading} onStatusChange={handleStatusChange} onReportDelay={handleReportDelay} onGeneratePicklist={handleGeneratePicklist} onAssignDriver={handleAssignDriver} currentTab="ready" />
                         </TabsContent>
                     </ScrollArea>
                 </Tabs>
@@ -278,6 +389,19 @@ export function WarehouseOrders() {
                 }
             }}
         />
+     )}
+     {assignDriverOrder && (
+        <Dialog open={!!assignDriverOrder} onOpenChange={(open) => !open && setAssignDriverOrder(null)}>
+            <AssignDriverDialog 
+                order={assignDriverOrder} 
+                drivers={drivers}
+                onAssign={() => {
+                    fetchOrders();
+                    setAssignDriverOrder(null);
+                }}
+                onOpenChange={(open) => !open && setAssignDriverOrder(null)}
+            />
+        </Dialog>
      )}
     </>
   );

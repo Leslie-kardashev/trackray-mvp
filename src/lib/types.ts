@@ -39,6 +39,8 @@ export type Driver = {
     vehicleType: 'Motorbike' | 'Standard Cargo Van' | 'Heavy Duty Truck';
     status: 'Available' | 'On-trip' | 'Offline';
     phone: string;
+    competencyScore: number;
+    currentTripCount: number;
 };
 
 export type OrderItem = {

@@ -49,12 +49,12 @@ if (inventory.length === 0) {
 
 if (drivers.length === 0) {
     drivers = [
-        { id: 'DRV-001', name: 'Kofi Mensah', vehicleId: 'GT-1234-24', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233555111222' },
-        { id: 'DRV-002', name: 'Abeiku Acquah', vehicleId: 'AS-5678-23', vehicleType: 'Motorbike', status: 'Available', phone: '+233555333444' },
-        { id: 'DRV-003', name: 'Esi Prah', vehicleId: 'WR-9101-22', vehicleType: 'Heavy Duty Truck', status: 'On-trip', phone: '+233555555666' },
-        { id: 'DRV-004', name: 'Yaw Asante', vehicleId: 'BA-1121-24', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233555777888' },
-        { id: 'DRV-005', name: 'Fatau Alhassan', vehicleId: 'NR-4455-21', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233201234567' },
-        { id: 'DRV-006', name: 'Adjoa Yeboah', vehicleId: 'ER-8877-22', vehicleType: 'Motorbike', status: 'On-trip', phone: '+233278901234' },
+        { id: 'DRV-001', name: 'Kofi Mensah', vehicleId: 'GT-1234-24', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233555111222', competencyScore: 98.5, currentTripCount: 120 },
+        { id: 'DRV-002', name: 'Abeiku Acquah', vehicleId: 'AS-5678-23', vehicleType: 'Motorbike', status: 'Available', phone: '+233555333444', competencyScore: 95.2, currentTripCount: 88 },
+        { id: 'DRV-003', name: 'Esi Prah', vehicleId: 'WR-9101-22', vehicleType: 'Heavy Duty Truck', status: 'On-trip', phone: '+233555555666', competencyScore: 99.1, currentTripCount: 150 },
+        { id: 'DRV-004', name: 'Yaw Asante', vehicleId: 'BA-1121-24', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233555777888', competencyScore: 92.8, currentTripCount: 75 },
+        { id: 'DRV-005', name: 'Fatau Alhassan', vehicleId: 'NR-4455-21', vehicleType: 'Standard Cargo Van', status: 'Available', phone: '+233201234567', competencyScore: 97.4, currentTripCount: 110 },
+        { id: 'DRV-006', name: 'Adjoa Yeboah', vehicleId: 'ER-8877-22', vehicleType: 'Motorbike', status: 'On-trip', phone: '+233278901234', competencyScore: 96.0, currentTripCount: 95 },
     ];
 }
 
