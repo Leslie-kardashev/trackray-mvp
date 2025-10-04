@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { type InventoryItem, type Order, type Customer, type Driver, type SOSMessage, type Complaint, type OrderItem } from './types';
@@ -189,7 +190,7 @@ export async function getInventory(): Promise<InventoryItem[]> {
   return Promise.resolve(updatedInventory);
 }
 
-export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'status' | 'lastUpdated' | 'quantity' | 'productDimensions'>): Promise<InventoryItem> {
+export async function addInventoryItem(item: Omit<InventoryItem, 'id' | 'status' | 'lastUpdated' | 'quantity'>): Promise<InventoryItem> {
   const newId = `ITM-${String(inventory.length + 1).padStart(3, '0')}`;
   const today = new Date().toISOString();
   const newItem: InventoryItem = {
