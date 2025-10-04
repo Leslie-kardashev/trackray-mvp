@@ -2,8 +2,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getOrders, getInventory, getCustomers } from "@/lib/data-service";
-import { DollarSign, Package, Truck, Users } from "lucide-react";
+import { getOrders, getCustomers } from "@/lib/data-service";
+import { DollarSign, Truck, Users, Package } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -11,37 +11,36 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export function AdminOverview() {
+// Renamed to AdminSalesOverview to be more specific
+export function AdminSalesOverview() {
     const [stats, setStats] = useState({
         totalRevenue: 0,
-        activeDeliveries: 0,
+        totalOrders: 0,
         newCustomers: 0,
-        inventoryValue: 0,
+        avgOrderValue: 0,
     });
     
     useEffect(() => {
         const fetchData = async () => {
-            const [orders, inventory, customers] = await Promise.all([getOrders(), getInventory(), getCustomers()]);
+            const [orders, customers] = await Promise.all([getOrders(), getCustomers()]);
             
             const totalRevenue = orders
                 .filter(o => o.paymentStatus === 'Paid' && o.orderValue)
                 .reduce((sum, o) => sum + (o.orderValue || 0), 0);
 
-            const activeDeliveries = orders.filter(o => ['Moving', 'Idle', 'Returning'].includes(o.status)).length;
+            const totalOrders = orders.length;
             
-            const inventoryValue = inventory.reduce((sum, item) => sum + (item.quantity * item.unitCost), 0);
+            const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
-            const oneMonthAgo = new Date();
-            oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
             // This is a placeholder since we don't have customer creation dates.
             // In a real app, you would filter customers by their creation date.
             const newCustomers = customers.length > 5 ? 5 : customers.length; 
 
             setStats({
                 totalRevenue,
-                activeDeliveries,
+                totalOrders,
                 newCustomers,
-                inventoryValue,
+                avgOrderValue,
             });
         };
 
@@ -52,9 +51,9 @@ export function AdminOverview() {
 
     const statCards = [
         { title: "Total Revenue (All Time)", value: `GHS ${stats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2})}`, icon: DollarSign },
-        { title: "Active Deliveries", value: stats.activeDeliveries, icon: Truck },
+        { title: "Total Orders", value: stats.totalOrders.toLocaleString(), icon: Package },
         { title: "New Customers (Month)", value: `+${stats.newCustomers}`, icon: Users },
-        { title: "Total Inventory Value", value: `GHS ${stats.inventoryValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2})}`, icon: Package },
+        { title: "Avg. Order Value", value: `GHS ${stats.avgOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2})}`, icon: Truck },
     ]
 
     return (
@@ -76,4 +75,3 @@ export function AdminOverview() {
         </div>
     );
 }
-
