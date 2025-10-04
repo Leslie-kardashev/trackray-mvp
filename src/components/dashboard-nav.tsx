@@ -20,7 +20,7 @@ export function DashboardNav() {
   ];
 
   const agentNavItems = [
-    { href: "/warehouse/agent-view", label: "Task Board", icon: ClipboardList, exact: true },
+    { href: "/warehouse/agent-view", label: "Orders", icon: ClipboardList, exact: true },
     { href: "/warehouse/inventory-agent", label: "Inventory", icon: Boxes },
   ];
 
