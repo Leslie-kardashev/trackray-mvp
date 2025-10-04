@@ -55,6 +55,7 @@ import {
   } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "./ui/badge";
+import { cn } from "@/lib/utils";
 
 const formatCurrency = (amount: number) => {
     return `GHS ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -133,6 +134,21 @@ function AssignDriverDialog({ order, drivers, onAssign, onOpenChange }: { order:
     )
 }
 
+const getLatenessBadge = (pickupTime: string | undefined) => {
+    if (!pickupTime) return null;
+    const now = new Date();
+    const scheduled = new Date(pickupTime);
+    const diffMinutes = (scheduled.getTime() - now.getTime()) / 60000;
+    
+    if (diffMinutes < -30) {
+        return <Badge variant="destructive">Late</Badge>;
+    }
+    if (diffMinutes < 15) {
+        return <Badge variant="outline" className="text-yellow-600 border-yellow-500">Due</Badge>;
+    }
+    return <Badge variant="outline">On Time</Badge>;
+}
+
 
 function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay, onGeneratePicklist, onAssignDriver, currentTab }: { orders: Order[], drivers: Driver[], isLoading: boolean, onStatusChange: (orderId: string, newStatus: Order['status']) => void, onReportDelay: (orderId: string, driverName: string) => void, onGeneratePicklist: (order: Order) => void, onAssignDriver: (order: Order) => void, currentTab: string }) {
     if (isLoading) {
@@ -145,7 +161,7 @@ function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay,
                         <TableHead>Customer</TableHead>
                         <TableHead>Product</TableHead>
                         <TableHead>Total Value</TableHead>
-                        {currentTab === 'ready' && <TableHead>Assigned Driver</TableHead>}
+                        {currentTab === 'ready' && <><TableHead>Assigned Driver</TableHead><TableHead>Lateness</TableHead></>}
                         <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -157,7 +173,7 @@ function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay,
                             <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                             <TableCell><Skeleton className="h-4 w-40" /></TableCell>
                             <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                            {currentTab === 'ready' && <TableCell><Skeleton className="h-4 w-24" /></TableCell>}
+                            {currentTab === 'ready' && <><TableCell><Skeleton className="h-4 w-24" /></TableCell><TableCell><Skeleton className="h-6 w-16" /></TableCell></>}
                             <TableCell className="text-right"><Skeleton className="h-8 w-32 ml-auto" /></TableCell>
                         </TableRow>
                     ))}
@@ -179,7 +195,7 @@ function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay,
                     <TableHead>Customer</TableHead>
                     <TableHead>Products</TableHead>
                     <TableHead>Total Value</TableHead>
-                     {currentTab === 'ready' && <TableHead>Assigned Driver</TableHead>}
+                     {currentTab === 'ready' && <><TableHead>Assigned Driver</TableHead><TableHead>Lateness</TableHead></>}
                     <TableHead className="text-right">Action</TableHead>
                 </TableRow>
             </TableHeader>
@@ -201,10 +217,15 @@ function OrderTable({ orders, drivers, isLoading, onStatusChange, onReportDelay,
                         </TableCell>
                         <TableCell>{formatCurrency(order.orderValue || 0)}</TableCell>
                         {currentTab === 'ready' && (
+                            <>
                              <TableCell>
                                 <div className="font-medium">{order.driverName || 'N/A'}</div>
                                 <div className="text-xs text-muted-foreground font-mono">{order.driverVehicleId}</div>
                             </TableCell>
+                             <TableCell>
+                                {getLatenessBadge(order.scheduledPickupTime)}
+                             </TableCell>
+                            </>
                         )}
                         <TableCell className="text-right">
                            {order.status === 'Pending' && (
