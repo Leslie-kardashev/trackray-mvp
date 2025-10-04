@@ -10,12 +10,21 @@ export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
-  const navItems = [
+  // Agent is assumed to be on the /orders path directly.
+  const isAgentView = pathname === "/warehouse/orders";
+
+  const supervisorNavItems = [
     { href: "/warehouse", label: "Dashboard", icon: LayoutDashboard, exact: true },
     { href: "/warehouse/orders", label: "Orders", icon: Package },
     { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
     { href: "/warehouse/reports", label: "Reports", icon: BarChart3 },
   ];
+
+  const agentNavItems = [
+    { href: "/warehouse/orders", label: "Orders", icon: Package, exact: true },
+  ];
+
+  const navItems = isAgentView ? agentNavItems : supervisorNavItems;
 
   return (
     <>
