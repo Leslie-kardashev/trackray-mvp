@@ -6,16 +6,14 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Menu } from "lucide-react";
+import { Menu, Truck } from "lucide-react";
 import Link from "next/link";
 import { DashboardNav } from "@/components/dashboard-nav";
-import { Badge } from "@/components/ui/badge";
 
 const AppLogo = () => (
-    <svg role="img" aria-label="Thonket Logo" className="w-auto h-8" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10 70 L25 30 L40 70 L55 30 L70 70 L85 30 L95 40" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 65 L25 25 L40 65 L55 25 L70 65 L85 25 L95 35" stroke="hsl(var(--primary))" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+    <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-primary-foreground">
+        <Truck className="h-6 w-6" />
+    </div>
 );
 
 export default function DashboardLayout({
@@ -29,14 +27,11 @@ export default function DashboardLayout({
         <nav className="hidden font-medium md:flex md:flex-row md:items-center md:justify-between md:gap-5 lg:gap-8 text-sm w-full">
           <div className="flex items-center gap-5 lg:gap-8">
             <Link
-              href="#"
+              href="/sales"
               className="flex items-center gap-2 font-semibold text-foreground"
             >
               <AppLogo />
-              <div className="flex items-center gap-2">
-                <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
-                <Badge variant="outline">Finance</Badge>
-              </div>
+              <span className="font-headline text-xl font-bold tracking-tighter">TrackRay</span>
             </Link>
             <DashboardNav />
           </div>
@@ -59,10 +54,7 @@ export default function DashboardLayout({
                 className="flex items-center gap-2 text-lg font-semibold"
               >
                 <AppLogo />
-                <div className="flex items-center gap-2">
-                    <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
-                    <Badge variant="outline">Finance</Badge>
-                </div>
+                <span className="font-headline text-xl font-bold tracking-tighter">TrackRay</span>
               </Link>
               <DashboardNav />
             </nav>

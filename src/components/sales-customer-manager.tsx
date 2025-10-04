@@ -25,8 +25,16 @@ const customerSchema = z.object({
   phone: z.string().min(10, "Please enter a valid phone number."),
   email: z.string().email("Please enter a valid email address.").optional().or(z.literal("")),
   address: z.string().min(3, "Address is required."),
-  customerType: z.enum(["Retailer", "Wholesaler", "Other"]),
+  customerType: z.enum(["Individual", "Business"]),
   paymentPreference: z.enum(["Cash", "Credit"]),
+}).refine(data => {
+    if (data.customerType === 'Individual' && data.paymentPreference === 'Credit') {
+        return false;
+    }
+    return true;
+}, {
+    message: "Individual customers cannot have a 'Credit' payment preference.",
+    path: ["paymentPreference"],
 });
 
 type CustomerFormValues = z.infer<typeof customerSchema>;
@@ -37,6 +45,8 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
     resolver: zodResolver(customerSchema),
     defaultValues: { name: "", phone: "", email: "", address: "" },
   });
+  
+  const customerType = form.watch("customerType");
 
   async function onSubmit(values: CustomerFormValues) {
     try {
@@ -45,7 +55,7 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
         // In a real app, this would be geocoded from the address
         coords: { lat: 5.6037, lng: -0.1870 } 
       };
-      await addCustomer({ ...values, location });
+      await addCustomer({ ...values, location, customerType: values.customerType as 'Retailer' | 'Wholesaler' | 'Other' });
       toast({ title: "Success", description: "New customer has been onboarded." });
       onCustomerAdded();
       form.reset();
@@ -60,8 +70,8 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField control={form.control} name="name" render={({ field }) => (
           <FormItem>
-            <FormLabel>Full Name</FormLabel>
-            <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+            <FormLabel>Full Name / Business Name</FormLabel>
+            <FormControl><Input placeholder="e.g., John Mensah or Accra Mall Supermarket" {...field} /></FormControl>
             <FormMessage />
           </FormItem>
         )} />
@@ -83,8 +93,8 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
         </div>
         <FormField control={form.control} name="address" render={({ field }) => (
             <FormItem>
-            <FormLabel>Drop-off Location</FormLabel>
-            <FormControl><Input placeholder="123 Main St, Accra" {...field} /></FormControl>
+            <FormLabel>Primary Delivery Address</FormLabel>
+            <FormControl><Input placeholder="e.g., 123 Spintex Road, Accra" {...field} /></FormControl>
             <FormMessage />
             </FormItem>
         )} />
@@ -95,9 +105,8 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl>
                         <SelectContent>
-                            <SelectItem value="Retailer">Retailer</SelectItem>
-                            <SelectItem value="Wholesaler">Wholesaler</SelectItem>
-                            <SelectItem value="Other">Other</SelectItem>
+                            <SelectItem value="Individual">Individual</SelectItem>
+                            <SelectItem value="Business">Business</SelectItem>
                         </SelectContent>
                     </Select>
                     <FormMessage />
@@ -105,12 +114,12 @@ function AddCustomerForm({ onCustomerAdded, closeDialog }: { onCustomerAdded: ()
             )} />
              <FormField control={form.control} name="paymentPreference" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Payment Preference</FormLabel>
+                    <FormLabel>Payment Method</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Select preference" /></SelectTrigger></FormControl>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select method" /></SelectTrigger></FormControl>
                         <SelectContent>
-                            <SelectItem value="Cash">Cash on Delivery</SelectItem>
-                            <SelectItem value="Credit">Credit/Invoice</SelectItem>
+                            <SelectItem value="Cash">Pay on Delivery</SelectItem>
+                            <SelectItem value="Credit" disabled={customerType === 'Individual'}>Pay on Credit (Businesses only)</SelectItem>
                         </SelectContent>
                     </Select>
                     <FormMessage />
@@ -177,7 +186,7 @@ export function SalesCustomerManager() {
                         <TableHead>Customer ID</TableHead>
                         <TableHead>Name</TableHead>
                         <TableHead>Phone</TableHead>
-                        <TableHead>Location</TableHead>
+                        <TableHead>Address</TableHead>
                         <TableHead>Type</TableHead>
                     </TableRow>
                 </TableHeader>

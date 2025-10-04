@@ -3,6 +3,7 @@ import { SalesCustomerManager } from "@/components/sales-customer-manager";
 import { SalesOrderManager } from "@/components/sales-order-manager";
 import { SalesOverview } from "@/components/sales-overview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Users, ShoppingCart, BarChart } from 'lucide-react';
 
 export default function SalesDashboard() {
   return (
@@ -16,9 +17,9 @@ export default function SalesDashboard() {
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="customers">Customer Management</TabsTrigger>
-          <TabsTrigger value="orders">Order Management</TabsTrigger>
+          <TabsTrigger value="overview"><BarChart className="mr-2"/>Overview</TabsTrigger>
+          <TabsTrigger value="customers"><Users className="mr-2"/>Customer Management</TabsTrigger>
+          <TabsTrigger value="orders"><ShoppingCart className="mr-2"/>Order Management</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
           <SalesOverview />

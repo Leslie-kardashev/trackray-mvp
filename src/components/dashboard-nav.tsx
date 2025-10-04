@@ -4,16 +4,17 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, BarChart3, Sparkles } from "lucide-react";
+import { LayoutDashboard, Users, ShoppingCart, Headset } from "lucide-react";
 
 export function DashboardNav() {
   const pathname = usePathname();
   const isActive = (path: string) => pathname.startsWith(path);
 
   const navItems = [
-    { href: "/finance", label: "Overview", icon: LayoutDashboard, exact: true },
-    { href: "/finance/reports", label: "Reports", icon: BarChart3 },
-    { href: "/finance/efficiency", label: "Tally Force", icon: Sparkles },
+    { href: "/sales", label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: "/customers", label: "Customers", icon: Users },
+    { href: "/orders", label: "Orders", icon: ShoppingCart },
+    { href: "/support", label: "Support", icon: Headset },
   ];
 
   return (

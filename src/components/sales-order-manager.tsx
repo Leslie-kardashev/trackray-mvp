@@ -6,8 +6,8 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { getCustomers, getOrders, addOrder, getDrivers, assignDriver } from "@/lib/data-service";
-import { type Customer, type Order, type Driver } from "@/lib/types";
+import { getCustomers, getOrders, addOrder, getInventory, getOrderById } from "@/lib/data-service";
+import { type Customer, type Order, type InventoryItem, type Location } from "@/lib/types";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,123 +16,95 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "./ui/textarea";
 import { Skeleton } from "./ui/skeleton";
 import { Badge } from "./ui/badge";
-import { PlusCircle, UserPlus } from "lucide-react";
+import { PlusCircle, FileText, Search } from "lucide-react";
 import { ScrollArea } from "./ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { InvoiceDialog } from "./invoice-dialog";
 
 const orderSchema = z.object({
   customerId: z.string({ required_error: "Please select a customer." }),
-  item: z.string().min(3, "Item description is required."),
-  orderValue: z.coerce.number().min(1, "Order value must be positive."),
-  paymentStatus: z.enum(["Pending", "Paid"]),
-  deliveryTime: z.string().optional(),
-  specialInstructions: z.string().optional(),
+  items: z.array(z.object({
+      itemId: z.string(),
+      quantity: z.coerce.number().min(1),
+  })).min(1, "Please add at least one item to the order."),
+  destinationAddress: z.string().min(5, "A valid delivery address is required."),
+  paymentMethod: z.enum(["Pay on Credit", "Paid"]),
+}).refine(data => data.items.length > 0, {
+    message: "Order must contain at least one item.",
+    path: ["items"],
 });
 
 type OrderFormValues = z.infer<typeof orderSchema>;
 
-const assignDriverSchema = z.object({
-    driverId: z.string({ required_error: "Please select a driver." }),
-});
 
-
-function AssignDriverDialog({ order, drivers, onAssign, onOpenChange }: { order: Order; drivers: Driver[]; onAssign: () => void; onOpenChange: (open: boolean) => void; }) {
-    const { toast } = useToast();
-    const { control, handleSubmit, formState: { isSubmitting } } = useForm({
-        resolver: zodResolver(assignDriverSchema)
-    });
-
-    const onSubmit = async (data: { driverId: string }) => {
-        try {
-            await assignDriver(order.id, data.driverId);
-            toast({ title: "Driver Assigned", description: `Driver has been assigned to order ${order.id}.` });
-            onAssign();
-            onOpenChange(false);
-        } catch (error) {
-            toast({ variant: "destructive", title: "Assignment Failed", description: "Could not assign driver to the order." });
-        }
-    };
-    
-    const availableDrivers = drivers.filter(d => d.status === 'Available');
-
-    return (
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Assign Driver to Order {order.id}</DialogTitle>
-          <DialogDescription>Select an available driver from the list below.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)}>
-            {availableDrivers.length > 0 ? (
-                <div className="py-4">
-                     <Controller
-                        name="driverId"
-                        control={control}
-                        render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select an available driver" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableDrivers.map(driver => (
-                                        <SelectItem key={driver.id} value={driver.id}>
-                                            {driver.name} ({driver.vehicleType})
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-                    />
-                </div>
-            ) : (
-                <p className="py-4 text-muted-foreground">No drivers are currently available.</p>
-            )}
-            <DialogFooter>
-                <DialogClose asChild>
-                    <Button type="button" variant="ghost">Cancel</Button>
-                </DialogClose>
-                <Button type="submit" disabled={isSubmitting || availableDrivers.length === 0}>
-                    {isSubmitting ? "Assigning..." : "Assign Driver"}
-                </Button>
-            </DialogFooter>
-        </form>
-      </DialogContent>
-    )
-}
-
-
-function CreateOrderForm({ customers, onOrderCreated, closeDialog }: { customers: Customer[], onOrderCreated: () => void; closeDialog: () => void }) {
+function CreateOrderForm({ customers, inventory, onOrderCreated, closeDialog }: { customers: Customer[], inventory: InventoryItem[], onOrderCreated: () => void; closeDialog: () => void }) {
   const { toast } = useToast();
+  const [selectedItems, setSelectedItems] = useState<{itemId: string, quantity: number, name: string, unitPrice: number}[]>([]);
+  const [currentItem, setCurrentItem] = useState("");
+  const [currentQuantity, setCurrentQuantity] = useState(1);
+  
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(orderSchema),
-    defaultValues: {
-        customerId: "",
-        item: "",
-        orderValue: 0,
-        paymentStatus: "Pending",
-        deliveryTime: "",
-        specialInstructions: "",
-    },
+    defaultValues: { items: [], paymentMethod: "Paid" },
   });
 
-  async function onSubmit(values: OrderFormValues) {
-    try {
-      const customer = customers.find(c => c.id === values.customerId);
-      if (!customer) throw new Error("Selected customer not found.");
+  const selectedCustomerId = form.watch("customerId");
+  const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
 
+  useEffect(() => {
+    if (selectedCustomer) {
+        form.setValue("destinationAddress", selectedCustomer.location.address);
+        if (selectedCustomer.customerType !== 'Business') {
+            form.setValue("paymentMethod", "Paid");
+        }
+    }
+  }, [selectedCustomer, form]);
+
+  const handleAddItem = () => {
+    if (!currentItem || currentQuantity <= 0) {
+        toast({ variant: 'destructive', title: "Invalid Item", description: "Please select a valid item and quantity."});
+        return;
+    };
+    const itemData = inventory.find(i => i.id === currentItem);
+    if (!itemData) return;
+    
+    // Check if item is already added
+    if (selectedItems.find(i => i.itemId === currentItem)) {
+        toast({ variant: 'destructive', title: "Duplicate Item", description: "This item is already in the order. Please edit the quantity instead."});
+        return;
+    }
+
+    setSelectedItems(prev => [...prev, { itemId: itemData.id, quantity: currentQuantity, name: itemData.name, unitPrice: itemData.unitCost }]);
+    form.setValue("items", [...selectedItems, { itemId: itemData.id, quantity: currentQuantity, name: itemData.name, unitPrice: itemData.unitCost }].map(i => ({itemId: i.itemId, quantity: i.quantity})));
+    setCurrentItem("");
+    setCurrentQuantity(1);
+  };
+  
+  const handleRemoveItem = (itemId: string) => {
+    const newItems = selectedItems.filter(i => i.itemId !== itemId);
+    setSelectedItems(newItems);
+    form.setValue("items", newItems.map(i => ({itemId: i.itemId, quantity: i.quantity})));
+  };
+
+  const totalValue = selectedItems.reduce((acc, item) => acc + (item.unitPrice * item.quantity), 0);
+
+  async function onSubmit(values: OrderFormValues) {
+    if (!selectedCustomer) {
+        toast({ variant: "destructive", title: "Error", description: "Invalid customer selected." });
+        return;
+    }
+    try {
       await addOrder({
         customerId: values.customerId,
-        customerName: customer.name,
-        destination: customer.location,
-        item: values.item,
-        paymentStatus: values.paymentStatus,
-        orderValue: values.orderValue,
-        deliveryTime: values.deliveryTime,
-        specialInstructions: values.specialInstructions
+        customerName: selectedCustomer.name,
+        destination: { address: values.destinationAddress, coords: selectedCustomer.location.coords }, // Assuming coords are same for now
+        items: selectedItems,
+        paymentStatus: values.paymentMethod,
+        orderValue: totalValue,
       });
-      toast({ title: "Success", description: "New order has been created." });
+      toast({ title: "Success", description: "New order has been created and sent to the warehouse." });
       onOrderCreated();
       form.reset();
       closeDialog();
@@ -145,61 +117,79 @@ function CreateOrderForm({ customers, onOrderCreated, closeDialog }: { customers
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField control={form.control} name="customerId" render={({ field }) => (
-          <FormItem>
-            <FormLabel>Customer</FormLabel>
-            <Select onValueChange={field.onChange} defaultValue={field.value}>
-              <FormControl><SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger></FormControl>
-              <SelectContent>
-                {customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.id})</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        )} />
-        <FormField control={form.control} name="item" render={({ field }) => (
-          <FormItem>
-            <FormLabel>Item Description</FormLabel>
-            <FormControl><Input placeholder="e.g., 50 boxes of Grade A Cocoa Beans" {...field} /></FormControl>
-            <FormMessage />
-          </FormItem>
-        )} />
         <div className="grid grid-cols-2 gap-4">
-            <FormField control={form.control} name="orderValue" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Order Value (GHS)</FormLabel>
-                    <FormControl><Input type="number" placeholder="500.00" {...field} /></FormControl>
-                    <FormMessage />
-                </FormItem>
+            <FormField control={form.control} name="customerId" render={({ field }) => (
+            <FormItem>
+                <FormLabel>Customer</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl><SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger></FormControl>
+                <SelectContent><ScrollArea className="h-48">{customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name} ({c.id})</SelectItem>)}</ScrollArea></SelectContent>
+                </Select>
+                <FormMessage />
+            </FormItem>
             )} />
-             <FormField control={form.control} name="paymentStatus" render={({ field }) => (
+             <FormField control={form.control} name="destinationAddress" render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Payment Status</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger></FormControl>
-                        <SelectContent>
-                            <SelectItem value="Pending">Pending</SelectItem>
-                            <SelectItem value="Paid">Paid</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <FormLabel>Delivery Address</FormLabel>
+                    <FormControl><Input placeholder="Customer's delivery address" {...field} /></FormControl>
                     <FormMessage />
                 </FormItem>
             )} />
         </div>
-        <FormField control={form.control} name="deliveryTime" render={({ field }) => (
+        
+        <Card>
+            <CardHeader className="p-4"><CardTitle className="text-base">Order Items</CardTitle></CardHeader>
+            <CardContent className="p-4 space-y-4">
+                 {selectedItems.length > 0 && (
+                    <Table>
+                        <TableHeader>
+                            <TableRow><TableHead>Product</TableHead><TableHead>Qty</TableHead><TableHead>Subtotal</TableHead><TableHead></TableHead></TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {selectedItems.map(item => (
+                                <TableRow key={item.itemId}>
+                                    <TableCell>{item.name}</TableCell>
+                                    <TableCell>{item.quantity}</TableCell>
+                                    <TableCell>GHS {(item.quantity * item.unitPrice).toFixed(2)}</TableCell>
+                                    <TableCell><Button type="button" variant="ghost" size="sm" onClick={() => handleRemoveItem(item.itemId)}>X</Button></TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                )}
+                <div className="flex items-end gap-2">
+                    <div className="flex-grow">
+                        <Label>Product</Label>
+                        <Select value={currentItem} onValueChange={setCurrentItem}>
+                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                            <SelectContent><ScrollArea className="h-48">{inventory.filter(i => i.quantity > 0).map(i => <SelectItem key={i.id} value={i.id}>{i.name} ({i.quantity} in stock)</SelectItem>)}</ScrollArea></SelectContent>
+                        </Select>
+                    </div>
+                     <div>
+                        <Label>Quantity</Label>
+                        <Input type="number" value={currentQuantity} onChange={(e) => setCurrentQuantity(Number(e.target.value))} className="w-24" />
+                    </div>
+                    <Button type="button" variant="outline" onClick={handleAddItem}>Add</Button>
+                </div>
+                <FormMessage>{form.formState.errors.items?.message}</FormMessage>
+            </CardContent>
+            {totalValue > 0 && <CardFooter className="p-4 justify-end font-bold">Total: GHS {totalValue.toFixed(2)}</CardFooter>}
+        </Card>
+
+        <FormField control={form.control} name="paymentMethod" render={({ field }) => (
             <FormItem>
-                <FormLabel>Preferred Delivery Time (Optional)</FormLabel>
-                <FormControl><Input placeholder="e.g., Morning, 9am-12pm" {...field} /></FormControl>
+                <FormLabel>Payment Method</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select payment method" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                        <SelectItem value="Paid">Paid (Mobile Money/Bank)</SelectItem>
+                        <SelectItem value="Pay on Credit" disabled={selectedCustomer?.customerType !== 'Business'}>Pay on Credit (Businesses only)</SelectItem>
+                    </SelectContent>
+                </Select>
                 <FormMessage />
             </FormItem>
         )} />
-        <FormField control={form.control} name="specialInstructions" render={({ field }) => (
-            <FormItem>
-                <FormLabel>Special Instructions (Optional)</FormLabel>
-                <FormControl><Textarea placeholder="Call upon arrival." {...field} /></FormControl>
-                <FormMessage />
-            </FormItem>
-        )} />
+        
         <DialogFooter>
           <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit">Create Order</Button>
@@ -210,31 +200,31 @@ function CreateOrderForm({ customers, onOrderCreated, closeDialog }: { customers
 }
 
 const statusStyles: { [key in Order['status']]: string } = {
-    'Pending': 'bg-gray-100 text-gray-800 dark:bg-gray-900/50 dark:text-gray-300',
-    'Moving': 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
-    'Idle': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300',
-    'Returning': 'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-300',
+    'Pending': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300',
+    'Confirmed': 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
+    'Ready for Dispatch': 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300',
+    'Moving': 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300',
     'Delivered': 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300',
     'Cancelled': 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+    'Archived': 'bg-gray-100 text-gray-800 dark:bg-gray-900/50 dark:text-gray-300',
 };
 
 export function SalesOrderManager() {
     const [orders, setOrders] = useState<Order[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
-    const [drivers, setDrivers] = useState<Driver[]>([]);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isCreateOrderDialogOpen, setCreateOrderDialogOpen] = useState(false);
-    const [isAssignDriverDialogOpen, setAssignDriverDialogOpen] = useState(false);
-    const [selectedOrderForAssignment, setSelectedOrderForAssignment] = useState<Order | null>(null);
+    const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(null);
 
 
     const fetchData = useCallback(async () => {
         try {
             setIsLoading(true);
-            const [ordersData, customersData, driversData] = await Promise.all([getOrders(), getCustomers(), getDrivers()]);
-            setOrders(ordersData);
+            const [ordersData, customersData, inventoryData] = await Promise.all([getOrders(), getCustomers(), getInventory()]);
+            setOrders(ordersData.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()));
             setCustomers(customersData);
-            setDrivers(driversData);
+            setInventory(inventoryData);
         } catch (error) {
             console.error(error);
         } finally {
@@ -244,14 +234,16 @@ export function SalesOrderManager() {
 
     useEffect(() => {
         fetchData();
+        const intervalId = setInterval(fetchData, 5000); // Poll for new orders
+        return () => clearInterval(intervalId);
     }, [fetchData]);
 
-    const handleAssignDriverClick = (order: Order) => {
-        setSelectedOrderForAssignment(order);
-        setAssignDriverDialogOpen(true);
-    };
+    const handleGenerateInvoice = (orderId: string) => {
+        setInvoiceOrderId(orderId);
+    }
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex justify-between items-center">
@@ -263,12 +255,12 @@ export function SalesOrderManager() {
               <DialogTrigger asChild>
                 <Button><PlusCircle className="mr-2" />Create New Order</Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px]">
+              <DialogContent className="sm:max-w-[700px]">
                 <DialogHeader>
-                  <DialogTitle>Create New Order</DialogTitle>
-                  <DialogDescription>Fill in the details for a new customer delivery.</DialogDescription>
+                  <DialogTitle>Create New Customer Order</DialogTitle>
+                  <DialogDescription>Select customer, add products, and submit to the warehouse.</DialogDescription>
                 </DialogHeader>
-                <CreateOrderForm customers={customers} onOrderCreated={fetchData} closeDialog={() => setCreateOrderDialogOpen(false)} />
+                <CreateOrderForm customers={customers} inventory={inventory} onOrderCreated={fetchData} closeDialog={() => setCreateOrderDialogOpen(false)} />
               </DialogContent>
             </Dialog>
         </div>
@@ -280,10 +272,10 @@ export function SalesOrderManager() {
                     <TableRow>
                         <TableHead>Order ID</TableHead>
                         <TableHead>Customer</TableHead>
-                        <TableHead>Item</TableHead>
+                        <TableHead>Value</TableHead>
                         <TableHead>Assigned Driver</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -292,10 +284,10 @@ export function SalesOrderManager() {
                             <TableRow key={i}>
                                 <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                                <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                                 <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                                 <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
-                                <TableCell><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
+                                <TableCell className="text-right"><Skeleton className="h-8 w-24 ml-auto" /></TableCell>
                             </TableRow>
                         ))
                     ) : (
@@ -303,20 +295,18 @@ export function SalesOrderManager() {
                             <TableRow key={order.id}>
                                 <TableCell className="font-mono">{order.id}</TableCell>
                                 <TableCell className="font-medium">{order.customerName}</TableCell>
-                                <TableCell>{order.item}</TableCell>
+                                <TableCell className="font-mono">GHS {order.orderValue?.toFixed(2)}</TableCell>
                                 <TableCell>{order.driverName || "N/A"}</TableCell>
                                 <TableCell>
-                                    <Badge variant="outline" className={cn("border-0", statusStyles[order.status])}>
+                                    <Badge variant="outline" className={cn("border-0 font-semibold", statusStyles[order.status])}>
                                         {order.status}
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    {order.status === 'Pending' && (
-                                        <Button variant="outline" size="sm" onClick={() => handleAssignDriverClick(order)}>
-                                            <UserPlus className="mr-2 h-4 w-4" />
-                                            Assign Driver
-                                        </Button>
-                                    )}
+                                    <Button variant="outline" size="sm" onClick={() => handleGenerateInvoice(order.id)}>
+                                        <FileText className="mr-2 h-4 w-4" />
+                                        Invoice
+                                    </Button>
                                 </TableCell>
                             </TableRow>
                         ))
@@ -324,19 +314,20 @@ export function SalesOrderManager() {
                 </TableBody>
             </Table>
         </ScrollArea>
-
-         {selectedOrderForAssignment && (
-            <Dialog open={isAssignDriverDialogOpen} onOpenChange={setAssignDriverDialogOpen}>
-                <AssignDriverDialog 
-                    order={selectedOrderForAssignment} 
-                    drivers={drivers}
-                    onAssign={fetchData}
-                    onOpenChange={setAssignDriverDialogOpen}
-                />
-            </Dialog>
-        )}
-
       </CardContent>
     </Card>
+    
+    {invoiceOrderId && (
+        <InvoiceDialog
+            orderId={invoiceOrderId}
+            open={!!invoiceOrderId}
+            onOpenChange={(open) => {
+                if (!open) {
+                    setInvoiceOrderId(null);
+                }
+            }}
+        />
+     )}
+    </>
   );
 }
