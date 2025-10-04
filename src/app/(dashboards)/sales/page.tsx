@@ -9,15 +9,15 @@ export default function SalesDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-headline font-bold">Sales Hub</h1>
+        <h1 className="text-3xl font-headline font-bold">Sales Agent Dashboard</h1>
         <p className="text-muted-foreground">
-          Onboard customers, create orders, and track your sales performance.
+          Onboard customers and create new orders.
         </p>
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
+      <Tabs defaultValue="orders" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview"><BarChart className="mr-2"/>Overview</TabsTrigger>
+          <TabsTrigger value="overview"><BarChart className="mr-2"/>Performance</TabsTrigger>
           <TabsTrigger value="customers"><Users className="mr-2"/>Customer Management</TabsTrigger>
           <TabsTrigger value="orders"><ShoppingCart className="mr-2"/>Order Management</TabsTrigger>
         </TabsList>

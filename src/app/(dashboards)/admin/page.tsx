@@ -4,7 +4,6 @@ import { AdminMap } from "@/components/admin-map";
 import { AdminOverview } from "@/components/admin-overview";
 import { AdminSosAlerts } from "@/components/admin-sos-alerts";
 import { AdminComplaints } from "@/components/admin-complaints";
-import { FinanceDeliveriesOverview } from "@/components/finance-deliveries-overview";
 import { SalesOverview } from "@/components/sales-overview";
 import {
   Card,
@@ -16,9 +15,9 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-headline font-bold">HQ Command Center</h1>
+        <h1 className="text-3xl font-headline font-bold">Supervisor Command Center</h1>
         <p className="text-muted-foreground">
-          A top-level overview of all logistics and business operations.
+          A top-level overview of all sales, logistics and business operations.
         </p>
       </div>
 
@@ -30,8 +29,8 @@ export default function AdminDashboard() {
                 <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="fleet">Fleet & Deliveries</TabsTrigger>
                 <TabsTrigger value="inventory">Inventory</TabsTrigger>
-                <TabsTrigger value="sales">Sales & Finance</TabsTrigger>
-                <TabsTrigger value="complaints">Complaints</TabsTrigger>
+                <TabsTrigger value="sales">Sales & Customers</TabsTrigger>
+                <TabsTrigger value="complaints">Support Tickets</TabsTrigger>
                 </TabsList>
                 <TabsContent value="fleet">
                 <Card>
@@ -52,7 +51,6 @@ export default function AdminDashboard() {
                 </TabsContent>
                 <TabsContent value="sales" className="space-y-6">
                     <SalesOverview />
-                    <FinanceDeliveriesOverview />
                 </TabsContent>
                 <TabsContent value="complaints">
                     <AdminComplaints />

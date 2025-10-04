@@ -22,11 +22,17 @@ export function LoginForm() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    // In a real app, you would set the role in a global state/context here
+    localStorage.setItem('userRole', role); 
+    
     toast({
       title: "Login Successful",
-      description: `Redirecting to the ${role} dashboard...`,
+      description: `Redirecting to the dashboard...`,
     });
-    router.push(`/${role}`);
+    
+    // Supervisors go to the admin dashboard, agents go to sales
+    const redirectPath = role === 'admin' ? '/admin' : '/sales';
+    router.push(redirectPath);
   };
 
   return (
@@ -40,16 +46,13 @@ export function LoginForm() {
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="sales">Sales Agent</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="driver">Driver</SelectItem>
-                    <SelectItem value="warehouse">Warehouse</SelectItem>
-                    <SelectItem value="customer">Customer</SelectItem>
+                    <SelectItem value="admin">Supervisor</SelectItem>
                 </SelectContent>
             </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="agentId">Agent ID</Label>
-          <Input id="agentId" placeholder="Enter your Agent ID" required defaultValue={`${role.toUpperCase()}-001`} />
+          <Input id="agentId" placeholder="Enter your Agent ID" required defaultValue="AGENT-001" />
         </div>
         <div className="space-y-2">
             <div className="flex items-center justify-between">
