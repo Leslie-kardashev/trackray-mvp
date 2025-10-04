@@ -22,10 +22,7 @@ export function DashboardNav() {
   
   const adminNav = [
     { href: "/admin", label: "Command Center", icon: LayoutDashboard, exact: true },
-    { href: "/driver", label: "Drivers", icon: Truck },
-    { href: "/warehouse", label: "Warehouse", icon: Warehouse },
     { href: "/customer", label: "Customers", icon: Users },
-    { href: "/finance", label: "Finance", icon: Landmark },
     { href: "/settings", label: "Settings", icon: Settings },
   ]
   
