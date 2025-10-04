@@ -33,7 +33,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose
 } from "@/components/ui/dialog";
@@ -55,8 +54,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "./ui/skeleton";
 import { ScrollArea } from "./ui/scroll-area";
-import { Textarea } from "./ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { PermissionCodeDialog } from "./permission-code-dialog";
 
 const statusStyles: { [key in InventoryItem['status']]: string } = {
   'In Stock': 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300',
@@ -76,14 +75,14 @@ const itemSchema = z.object({
 
 type ItemFormValues = z.infer<typeof itemSchema>;
 
-function InventoryItemForm({ 
+function InventoryItemForm({
     defaultValues,
     onSubmit,
-    closeDialog 
-}: { 
+    closeDialog
+}: {
     defaultValues?: Partial<ItemFormValues>;
-    onSubmit: (values: ItemFormValues) => Promise<void>; 
-    closeDialog: () => void 
+    onSubmit: (values: ItemFormValues) => Promise<void>;
+    closeDialog: () => void
 }) {
   const form = useForm<ItemFormValues>({
     resolver: zodResolver(itemSchema),
@@ -162,7 +161,7 @@ function InboundTransferDialog({ inventoryItems, onTransferCreated, closeDialog 
             toast({ variant: "destructive", title: "Error", description: "Could not log inbound transfer." });
         }
     }
-    
+
     return (
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -198,6 +197,8 @@ function InboundTransferDialog({ inventoryItems, onTransferCreated, closeDialog 
 export function WarehouseInventory() {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [activeDialog, setActiveDialog] = useState<"add" | "edit" | "inbound" | null>(null);
+  const [permissionAction, setPermissionAction] = useState<"add" | "inbound" | null>(null);
+  const [isPermissionDialogOpen, setPermissionDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
@@ -253,6 +254,19 @@ export function WarehouseInventory() {
         toast({ variant: "destructive", title: "Error", description: "Could not discontinue item." });
     }
   };
+
+  const handlePermissionSuccess = () => {
+    setPermissionDialogOpen(false);
+    if (permissionAction) {
+        setActiveDialog(permissionAction);
+        setPermissionAction(null);
+    }
+  };
+
+  const openPermissionDialog = (action: "add" | "inbound") => {
+    setPermissionAction(action);
+    setPermissionDialogOpen(true);
+  };
   
   const closeDialog = () => {
     setActiveDialog(null);
@@ -272,8 +286,8 @@ export function WarehouseInventory() {
           </CardDescription>
         </div>
         <div className="flex flex-shrink-0 gap-2 items-center">
-          <Button variant="outline" onClick={() => setActiveDialog('inbound')}><ArrowDownLeft /> Log Inbound</Button>
-          <Button onClick={() => setActiveDialog('add')}><PlusCircle /> Add New Item</Button>
+          <Button variant="outline" onClick={() => openPermissionDialog('inbound')}><ArrowDownLeft /> Log Inbound</Button>
+          <Button onClick={() => openPermissionDialog('add')}><PlusCircle /> Add New Item</Button>
         </div>
       </CardHeader>
       <CardContent>
@@ -346,6 +360,12 @@ export function WarehouseInventory() {
       </CardContent>
     </Card>
 
+    <PermissionCodeDialog
+        open={isPermissionDialogOpen}
+        onOpenChange={setPermissionDialogOpen}
+        onVerified={handlePermissionSuccess}
+    />
+
     <Dialog open={!!activeDialog} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent className="sm:max-w-[625px]">
             {activeDialog === 'inbound' ? (
@@ -359,8 +379,8 @@ export function WarehouseInventory() {
                     </DialogDescription>
                     </DialogHeader>
                     <div className="py-4">
-                        <InventoryItemForm 
-                            defaultValues={activeDialog === 'edit' ? selectedItem ?? undefined : undefined} 
+                        <InventoryItemForm
+                            defaultValues={activeDialog === 'edit' ? selectedItem ?? undefined : undefined}
                             onSubmit={activeDialog === 'add' ? handleAddItem : handleUpdateItem}
                             closeDialog={closeDialog}
                         />
@@ -372,3 +392,5 @@ export function WarehouseInventory() {
     </>
   );
 }
+
+    
