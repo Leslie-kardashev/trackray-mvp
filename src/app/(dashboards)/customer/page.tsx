@@ -2,15 +2,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getCustomers, getOrders, getDrivers } from "@/lib/data-service";
-import { type Customer, type Order, type Driver } from "@/lib/types";
+import { getCustomers, getOrders } from "@/lib/data-service";
+import { type Customer, type Order } from "@/lib/types";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Users, Search, BarChart2, ShoppingCart, DollarSign } from "lucide-react";
+import { Users, Search, BarChart2, ShoppingCart, DollarSign, TrendingUp, UserCheck } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts";
 
 const formatCurrency = (value: number) => `GHS ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -25,8 +25,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
       );
     }
     return null;
-  };
-
+};
 
 function CustomerDetails({ customer, orders }: { customer: Customer & { totalOrders: number; totalRevenue: number; agent: string; }; orders: Order[] }) {
     
@@ -112,6 +111,37 @@ function CustomerDetails({ customer, orders }: { customer: Customer & { totalOrd
     )
 }
 
+function CustomerInsightsKPIs({ customers, orders }: { customers: any[], orders: any[] }) {
+    const totalCustomers = customers.length;
+    const totalRevenue = orders.reduce((sum, order) => sum + (order.orderValue || 0), 0);
+    const avgRevenuePerCustomer = totalCustomers > 0 ? totalRevenue / totalCustomers : 0;
+
+    const stats = [
+        { title: "Total Customers", value: totalCustomers, icon: Users },
+        { title: "Total Revenue", value: formatCurrency(totalRevenue), icon: DollarSign },
+        { title: "Avg. Revenue / Customer", value: formatCurrency(avgRevenuePerCustomer), icon: TrendingUp },
+    ]
+    return (
+        <div className="grid gap-4 md:grid-cols-3">
+             {stats.map((stat, index) => (
+                <Card key={index}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                        <stat.icon className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stat.value}</div>
+                        <p className="text-xs text-muted-foreground">
+                            {/* Comparison data can be added here */}
+                        </p>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    )
+}
+
+
 export default function CustomerInsightsPage() {
   const [customers, setCustomers] = useState<(Customer & { totalOrders: number; totalRevenue: number; agent: string; })[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -136,10 +166,12 @@ export default function CustomerInsightsPage() {
             return { ...customer, totalOrders, totalRevenue, agent };
         });
 
-        setCustomers(customerMetrics.sort((a,b) => b.totalRevenue - a.totalRevenue));
+        const sortedCustomers = customerMetrics.sort((a,b) => b.totalRevenue - a.totalRevenue);
+        setCustomers(sortedCustomers);
         setOrders(ordersData);
-        if (customerMetrics.length > 0) {
-            setSelectedCustomer(customerMetrics[0]);
+
+        if (sortedCustomers.length > 0) {
+            setSelectedCustomer(sortedCustomers[0]);
         }
       } catch (error) {
         console.error("Failed to fetch customer insights:", error);
@@ -158,11 +190,13 @@ export default function CustomerInsightsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-headline font-bold flex items-center gap-2"><Users /> Customer Insights</h1>
+        <h1 className="text-3xl font-headline font-bold flex items-center gap-2"><UserCheck /> Customer Insights</h1>
         <p className="text-muted-foreground">
           Analyze customer data to identify trends and boost sales performance.
         </p>
       </div>
+      
+      <CustomerInsightsKPIs customers={customers} orders={orders} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2">
@@ -182,14 +216,13 @@ export default function CustomerInsightsPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <ScrollArea className="h-[calc(100vh-250px)]">
+                    <ScrollArea className="h-[calc(100vh-350px)]">
                         <Table>
                             <TableHeader className="sticky top-0 bg-card">
                                 <TableRow>
                                     <TableHead>Customer</TableHead>
-                                    <TableHead>Type</TableHead>
-                                    <TableHead>Total Orders</TableHead>
-                                    <TableHead>Total Revenue</TableHead>
+                                    <TableHead className="text-center">Total Orders</TableHead>
+                                    <TableHead className="text-right">Total Revenue</TableHead>
                                     <TableHead>Agent</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -197,9 +230,8 @@ export default function CustomerInsightsPage() {
                                 {isLoading ? Array.from({length: 10}).map((_, i) => (
                                     <TableRow key={i}>
                                         <TableCell><Skeleton className="h-4 w-32"/></TableCell>
-                                        <TableCell><Skeleton className="h-4 w-20"/></TableCell>
-                                        <TableCell><Skeleton className="h-4 w-16"/></TableCell>
-                                        <TableCell><Skeleton className="h-4 w-24"/></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-16 mx-auto"/></TableCell>
+                                        <TableCell><Skeleton className="h-4 w-24 ml-auto"/></TableCell>
                                         <TableCell><Skeleton className="h-4 w-24"/></TableCell>
                                     </TableRow>
                                 )) : filteredCustomers.map(customer => (
@@ -213,9 +245,8 @@ export default function CustomerInsightsPage() {
                                             <div className="font-medium">{customer.name}</div>
                                             <div className="text-xs text-muted-foreground font-mono">{customer.id}</div>
                                         </TableCell>
-                                        <TableCell>{customer.customerType}</TableCell>
                                         <TableCell className="font-mono text-center">{customer.totalOrders}</TableCell>
-                                        <TableCell className="font-mono">{formatCurrency(customer.totalRevenue)}</TableCell>
+                                        <TableCell className="font-mono text-right">{formatCurrency(customer.totalRevenue)}</TableCell>
                                         <TableCell>{customer.agent}</TableCell>
                                     </TableRow>
                                 ))}
