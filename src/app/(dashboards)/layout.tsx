@@ -29,10 +29,13 @@ export default function DashboardLayout({
           <div className="flex items-center gap-5 lg:gap-8">
             <Link
               href="/sales"
-              className="flex items-center gap-2 font-semibold text-foreground"
+              className="flex items-center gap-4 font-semibold text-foreground"
             >
               <AppLogo />
-              <span className="font-headline text-xl font-bold tracking-tighter">TrackRay</span>
+              <div className="flex items-center gap-2">
+                <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
+                <Badge variant="secondary">Sales Terminal</Badge>
+              </div>
             </Link>
             <DashboardNav />
           </div>
@@ -52,10 +55,13 @@ export default function DashboardLayout({
             <nav className="grid gap-6 text-lg font-medium">
               <Link
                 href="#"
-                className="flex items-center gap-2 text-lg font-semibold"
+                className="flex items-center gap-4 text-lg font-semibold"
               >
                 <AppLogo />
-                <span className="font-headline text-xl font-bold tracking-tighter">TrackRay</span>
+                <div className="flex items-center gap-2">
+                    <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
+                    <Badge variant="secondary">Sales Terminal</Badge>
+                </div>
               </Link>
               <DashboardNav />
             </nav>
