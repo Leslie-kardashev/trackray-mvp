@@ -7,7 +7,7 @@ import html2canvas from "html2canvas";
 import { type Order, type Customer } from "@/lib/types";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
-import { Download } from "lucide-react";
+import { Download, Truck } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -18,10 +18,9 @@ const paymentStatusStyles: { [key in Order['paymentStatus']]: string } = {
 };
 
 const AppLogo = () => (
-    <svg role="img" aria-label="TrackRay Logo" className="w-auto h-8 text-primary" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10 70 L25 30 L40 70 L55 30 L70 70 L85 30 L95 40" stroke="hsl(var(--secondary-foreground))" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 65 L25 25 L40 65 L55 25 L70 65 L85 25 L95 35" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+    <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-primary-foreground">
+        <Truck className="h-6 w-6" />
+    </div>
 );
 
 
@@ -103,7 +102,7 @@ export function Invoice({ order, customer }: { order: Order; customer: Customer 
                         <tr className="border-b">
                             <td className="p-3">
                                 <p className="font-medium">Delivery Service</p>
-                                <p className="text-muted-foreground text-sm">{order.item}</p>
+                                <p className="text-muted-foreground text-sm">{order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}</p>
                             </td>
                             <td className="p-3 text-right font-mono">{formatCurrency(subtotal)}</td>
                         </tr>

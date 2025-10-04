@@ -8,12 +8,12 @@ import { type Order } from "@/lib/types";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { Download, Printer } from "lucide-react";
+import { Truck } from "lucide-react";
 
 const AppLogo = () => (
-    <svg role="img" aria-label="TrackRay Logo" className="w-auto h-8 text-primary" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M10 70 L25 30 L40 70 L55 30 L70 70 L85 30 L95 40" stroke="hsl(var(--secondary-foreground))" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M10 65 L25 25 L40 65 L55 25 L70 65 L85 25 L95 35" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+    <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary text-primary-foreground">
+        <Truck className="h-6 w-6" />
+    </div>
 );
 
 
