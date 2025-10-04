@@ -4,7 +4,7 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Package, Boxes, BarChart3,ClipboardList } from "lucide-react";
+import { LayoutDashboard, Package, Boxes, BarChart3, ClipboardList } from "lucide-react";
 
 export function DashboardNav() {
   const pathname = usePathname();
@@ -22,7 +22,8 @@ export function DashboardNav() {
 
   // The agent's single page will be at a distinct URL.
   const agentNavItems = [
-    { href: "/warehouse/agent-view", label: "My Tasks", icon: ClipboardList, exact: true },
+    { href: "/warehouse/agent-view", label: "Task Board", icon: ClipboardList, exact: true },
+    { href: "/warehouse/inventory", label: "Inventory", icon: Boxes },
   ];
 
   const navItems = isAgentView ? agentNavItems : supervisorNavItems;
