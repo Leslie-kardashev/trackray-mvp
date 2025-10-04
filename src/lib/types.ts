@@ -28,7 +28,7 @@ export type Customer = {
   phone: string;
   email?: string;
   location: Location;
-  customerType: 'Retailer' | 'Wholesaler' | 'Other';
+  customerType: 'Retailer' | 'Wholesaler' | 'Other' | 'Business' | 'Individual';
   paymentPreference: 'Cash' | 'Credit';
 };
 
@@ -42,6 +42,7 @@ export type Driver = {
 };
 
 export type OrderItem = {
+  itemId: string;
   name: string;
   quantity: number;
   unitPrice: number;

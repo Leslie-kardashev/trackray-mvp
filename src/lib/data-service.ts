@@ -257,7 +257,7 @@ export async function getArchivedOrders(): Promise<Order[]> {
     return Promise.resolve(orders.filter(o => ['Delivered', 'Cancelled'].includes(o.status) || o.status === 'Archived'));
 }
 
-export async function addOrder(newOrderData: Omit<Order, 'id' | 'orderDate' | 'status' | 'currentLocation' | 'priorityScore' | 'items'> & { item: string }): Promise<Order> {
+export async function addOrder(newOrderData: Omit<Order, 'id' | 'orderDate' | 'status' | 'currentLocation' | 'priorityScore' >): Promise<Order> {
     const newId = `ORD-${String(101 + orders.length)}`;
     const today = new Date().toISOString().split('T')[0];
     const customer = customers.find(c => c.id === newOrderData.customerId);
@@ -265,12 +265,10 @@ export async function addOrder(newOrderData: Omit<Order, 'id' | 'orderDate' | 's
 
     const orderValue = newOrderData.orderValue || 0;
     const priorityScore = 1 / (orderValue || 1) * 10000;
-    const mockItem = inventory.find(i => i.name.toLowerCase().includes('milo')) || inventory[0];
 
     const newOrder: Order = {
         ...newOrderData,
         id: newId,
-        items: [{ name: newOrderData.item, quantity: 1, unitPrice: orderValue }],
         orderDate: today,
         status: 'Pending',
         currentLocation: null,
@@ -280,6 +278,15 @@ export async function addOrder(newOrderData: Omit<Order, 'id' | 'orderDate' | 's
         priorityScore,
     };
     orders = [newOrder, ...orders];
+    
+    // Decrement stock
+    newOrder.items.forEach(orderItem => {
+        const stockItem = inventory.find(i => i.id === orderItem.itemId);
+        if (stockItem) {
+            stockItem.quantity -= orderItem.quantity;
+        }
+    });
+
     return Promise.resolve(newOrder);
 }
 
