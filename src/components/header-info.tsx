@@ -17,13 +17,12 @@ export function HeaderInfo() {
 
   let role: string | null = null;
 
-  if (pathname.startsWith('/warehouse')) {
-    if (pathname.includes('/agent-view')) {
-      role = "Agent";
-    } else {
-      role = "Supervisor";
-    }
+  if (pathname.startsWith('/warehouse/agent-view') || pathname.startsWith('/warehouse/inventory-agent')) {
+    role = "Agent";
+  } else if (pathname.startsWith('/warehouse')) {
+    role = "Supervisor";
   }
+
 
   return (
     <Link
@@ -32,7 +31,7 @@ export function HeaderInfo() {
     >
       <AppLogo />
       <div className="flex items-baseline gap-2">
-        <span className="font-headline text-xl font-bold tracking-tighter">Thonket</span>
+        <span className="font-headline text-xl font-bold tracking-tighter">TrackRay</span>
         {role && <Badge variant="secondary">{role}</Badge>}
       </div>
     </Link>
