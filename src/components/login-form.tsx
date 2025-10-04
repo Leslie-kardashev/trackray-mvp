@@ -19,16 +19,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
-  const [role, setRole] = React.useState("admin");
+  const [role, setRole] = React.useState("supervisor");
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    const roleName = role === 'supervisor' ? 'Warehouse Supervisor' : 'Warehouse Agent';
     toast({
       title: "Login Successful",
-      description: `Redirecting to the ${role} dashboard...`,
+      description: `Redirecting to the ${roleName} dashboard...`,
     });
-    // For this demo, we'll just redirect based on the selected role.
-    router.push(`/${role}`);
+    
+    // For this demo, we'll redirect based on the selected role.
+    // The supervisor gets the main /warehouse dashboard, the agent gets the /warehouse/orders view.
+    const path = role === 'supervisor' ? '/warehouse' : '/warehouse/orders';
+    router.push(path);
   };
 
   return (
@@ -42,12 +46,8 @@ export function LoginForm() {
                           <SelectValue placeholder="Select a role" />
                       </SelectTrigger>
                       <SelectContent>
-                          <SelectItem value="admin">Superadmin</SelectItem>
-                          <SelectItem value="sales">Sales</SelectItem>
-                          <SelectItem value="warehouse">Warehouse</SelectItem>
-                          <SelectItem value="driver">Driver</SelectItem>
-                          <SelectItem value="finance">Finance</SelectItem>
-                          <SelectItem value="customer">Customer</SelectItem>
+                          <SelectItem value="supervisor">Warehouse Supervisor</SelectItem>
+                          <SelectItem value="agent">Warehouse Agent</SelectItem>
                       </SelectContent>
                   </Select>
               </div>
@@ -69,9 +69,10 @@ export function LoginForm() {
               <Button type="submit" className="w-full font-bold text-lg py-6">
                 Sign In
               </Button>
-              <p className="text-center text-xs text-muted-foreground">For demo purposes, use the default credentials and click Sign In.</p>
+              <p className="text-center text-xs text-muted-foreground">Select a role and use the default credentials.</p>
       </CardFooter>
     </Card>
     </form>
   );
 }
+
