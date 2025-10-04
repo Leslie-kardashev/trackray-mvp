@@ -21,7 +21,7 @@ export function HeaderInfo() {
     if (pathname.includes('/agent-view')) {
       role = "Agent";
     } else {
-      role = "Warehouse Supervisor";
+      role = "Supervisor";
     }
   }
 
