@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { getInventory, addInventoryItem, updateInventoryItem, addInboundTransfer } from "@/lib/data-service";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -195,6 +196,7 @@ function InboundTransferDialog({ inventoryItems, onTransferCreated, closeDialog 
 }
 
 export function WarehouseInventory() {
+  const pathname = usePathname();
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [activeDialog, setActiveDialog] = useState<"add" | "edit" | "inbound" | null>(null);
   const [permissionAction, setPermissionAction] = useState<"add" | "inbound" | null>(null);
@@ -202,6 +204,9 @@ export function WarehouseInventory() {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+
+  const isAgentView = pathname.startsWith('/warehouse/inventory');
+  const isSupervisorView = !isAgentView;
 
   const fetchInventory = async (isInitial = false) => {
     if (isInitial) setIsLoading(true);
@@ -263,9 +268,22 @@ export function WarehouseInventory() {
     }
   };
 
-  const openPermissionDialog = (action: "add" | "inbound") => {
-    setPermissionAction(action);
-    setPermissionDialogOpen(true);
+  const handleInboundClick = () => {
+    if (isAgentView) {
+        setPermissionAction('inbound');
+        setPermissionDialogOpen(true);
+    } else {
+        setActiveDialog('inbound');
+    }
+  };
+
+  const handleAddItemClick = () => {
+    if (isAgentView) {
+        setPermissionAction('add');
+        setPermissionDialogOpen(true);
+    } else {
+        setActiveDialog('add');
+    }
   };
   
   const closeDialog = () => {
@@ -286,8 +304,8 @@ export function WarehouseInventory() {
           </CardDescription>
         </div>
         <div className="flex flex-shrink-0 gap-2 items-center">
-          <Button variant="outline" onClick={() => openPermissionDialog('inbound')}><ArrowDownLeft /> Log Inbound</Button>
-          <Button onClick={() => openPermissionDialog('add')}><PlusCircle /> Add New Item</Button>
+          <Button variant="outline" onClick={handleInboundClick}><ArrowDownLeft /> Log Inbound</Button>
+          <Button onClick={handleAddItemClick}><PlusCircle /> Add New Item</Button>
         </div>
       </CardHeader>
       <CardContent>
@@ -392,5 +410,3 @@ export function WarehouseInventory() {
     </>
   );
 }
-
-    
