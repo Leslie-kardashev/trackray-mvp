@@ -2,15 +2,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getWarehouseAgents, getPermissionRequests } from "@/lib/data-service";
+import { getWarehouseAgents, getPermissionRequests, createWarehouseAgent } from "@/lib/data-service";
 import { type WarehouseAgent, type PermissionRequest } from "@/lib/types";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
+
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
 import {
   Table,
@@ -23,8 +28,157 @@ import {
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import { ScrollArea } from "./ui/scroll-area";
-import { Users, ShieldQuestion, KeyRound } from "lucide-react";
+import { Users, ShieldQuestion, KeyRound, PlusCircle, RefreshCw } from "lucide-react";
 import { Badge } from "./ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "./ui/input";
+
+const agentSchema = z.object({
+    name: z.string().min(2, "Full name is required."),
+    email: z.string().email("A valid email is required."),
+    phone: z.string().min(10, "A valid phone number is required."),
+    branch: z.string().min(3, "Branch location is required."),
+    agentId: z.string().min(1, "Agent ID must be generated."),
+    passcode: z.string().min(8, "Passcode must be generated."),
+});
+
+type AgentFormValues = z.infer<typeof agentSchema>;
+
+function CreateAgentDialog({ onAgentCreated }: { onAgentCreated: () => void }) {
+    const [isDialogOpen, setDialogOpen] = useState(false);
+    const { toast } = useToast();
+    const form = useForm<AgentFormValues>({
+        resolver: zodResolver(agentSchema),
+        defaultValues: { name: "", email: "", phone: "", branch: "Accra Central Warehouse" },
+    });
+
+    const generateAgentId = () => {
+        const prefix = "AGENT";
+        const randomNum = Math.floor(1000 + Math.random() * 9000);
+        form.setValue("agentId", `${prefix}-${randomNum}`, { shouldValidate: true });
+    };
+
+    const generatePasscode = () => {
+        const passcode = Math.random().toString(36).slice(-8);
+        form.setValue("passcode", passcode, { shouldValidate: true });
+    };
+
+    const onSubmit = async (values: AgentFormValues) => {
+        try {
+            await createWarehouseAgent({
+                name: values.name,
+                email: values.email,
+                phone: values.phone,
+                branch: values.branch,
+            });
+            toast({
+                title: "Agent Account Created",
+                description: `${values.name} has been added. Agent ID and Passcode have been generated.`,
+            });
+            onAgentCreated();
+            setDialogOpen(false);
+            form.reset();
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Creation Failed",
+                description: "Could not create the agent account.",
+            });
+        }
+    };
+    
+    return (
+        <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm"><PlusCircle className="mr-2" /> Create Agent</Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Create New Agent Account</DialogTitle>
+                    <DialogDescription>
+                        Fill out the details below to create a new warehouse agent.
+                    </DialogDescription>
+                </DialogHeader>
+                 <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                         <FormField control={form.control} name="name" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Full Name</FormLabel>
+                            <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="email" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl><Input type="email" placeholder="agent@thonket.com" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="phone" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Phone Number</FormLabel>
+                            <FormControl><Input placeholder="+233 24 123 4567" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                         <FormField control={form.control} name="branch" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Branch</FormLabel>
+                            <FormControl><Input placeholder="e.g., Accra Central Warehouse" {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <div className="grid grid-cols-2 gap-2">
+                             <FormField control={form.control} name="agentId" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Agent ID</FormLabel>
+                                    <div className="flex gap-2">
+                                        <FormControl><Input readOnly {...field} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon" onClick={generateAgentId}><RefreshCw /></Button>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                            <FormField control={form.control} name="passcode" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Passcode</FormLabel>
+                                    <div className="flex gap-2">
+                                        <FormControl><Input readOnly {...field} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon" onClick={generatePasscode}><RefreshCw /></Button>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        </div>
+
+                         <DialogFooter>
+                            <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+                            <Button type="submit">Create Account</Button>
+                        </DialogFooter>
+                    </form>
+                </Form>
+            </DialogContent>
+        </Dialog>
+    )
+
+}
 
 export function WarehouseAgentMonitor() {
   const [agents, setAgents] = useState<WarehouseAgent[]>([]);
@@ -94,11 +248,14 @@ export function WarehouseAgentMonitor() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Users className="w-5 h-5" />
-            Agent Performance
-          </CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div className="flex items-center gap-2">
+                 <Users className="w-5 h-5" />
+                <CardTitle className="text-base font-semibold">
+                    Agent Performance
+                </CardTitle>
+            </div>
+            <CreateAgentDialog onAgentCreated={fetchData} />
         </CardHeader>
         <CardContent className="p-0">
           <ScrollArea className="h-[200px]">

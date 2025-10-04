@@ -177,8 +177,8 @@ if (complaints.length === 0) {
 
 if (warehouseAgents.length === 0) {
     warehouseAgents = [
-        { id: 'AGENT-01', name: 'Kwame Annan', ordersPackedToday: 42, pickingAccuracy: 99.2, avgPackTime: '3.5 mins' },
-        { id: 'AGENT-02', name: 'Adjoa Owusu', ordersPackedToday: 35, pickingAccuracy: 98.1, avgPackTime: '4.2 mins' },
+        { id: 'AGENT-01', name: 'Kwame Annan', email: 'k.annan@thonket.com', phone: '+233209876543', branch: 'Accra Central', ordersPackedToday: 42, pickingAccuracy: 99.2, avgPackTime: '3.5 mins' },
+        { id: 'AGENT-02', name: 'Adjoa Owusu', email: 'a.owusu@thonket.com', phone: '+233201234567', branch: 'Accra Central', ordersPackedToday: 35, pickingAccuracy: 98.1, avgPackTime: '4.2 mins' },
     ];
 }
 
@@ -437,6 +437,18 @@ export async function addComplaint(complaintData: Omit<Complaint, 'id' | 'timest
 // == WAREHOUSE AGENTS ==
 export async function getWarehouseAgents(): Promise<WarehouseAgent[]> {
     return Promise.resolve(warehouseAgents);
+}
+
+export async function createWarehouseAgent(agentData: Omit<WarehouseAgent, 'id' | 'ordersPackedToday' | 'pickingAccuracy' | 'avgPackTime'>): Promise<WarehouseAgent> {
+    const newAgent: WarehouseAgent = {
+        ...agentData,
+        id: `AGENT-${warehouseAgents.length + 3}`,
+        ordersPackedToday: 0,
+        pickingAccuracy: 100,
+        avgPackTime: 'N/A',
+    };
+    warehouseAgents.push(newAgent);
+    return Promise.resolve(newAgent);
 }
 
 export async function getPermissionRequests(): Promise<PermissionRequest[]> {

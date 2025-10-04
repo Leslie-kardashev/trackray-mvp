@@ -92,6 +92,9 @@ export type Complaint = {
 export type WarehouseAgent = {
     id: string;
     name: string;
+    email: string;
+    phone: string;
+    branch: string;
     ordersPackedToday: number;
     pickingAccuracy: number;
     avgPackTime: string;
